@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bus Operations Analysis — SlovakLines & Turancar</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Serif+Display&display=swap');
+  :root {
+    --bg:#f5f3ef; --surface:#fff; --s2:#f0ede8; --border:#d8d3ca; --bl:#ebe7e1;
+    --sl:#1a56c4; --tc:#b45309;
+    --green:#166534; --gbg:#dcfce7; --gb:#86efac;
+    --red:#b91c1c; --rbg:#fee2e2; --rb:#fca5a5;
+    --amb:#92400e; --abg:#fef3c7; --ab:#fcd34d;
+    --blbg:#dbeafe; --blb:#93c5fd;
+    --pur:#6d28d9; --pbg:#ede9fe; --pb:#c4b5fd;
+    --text:#1c1917; --muted:#78716c; --dim:#57534e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;font-size:13px;line-height:1.6}
+
+  header{padding:38px 48px 28px;background:var(--surface);border-bottom:2px solid var(--text)}
+  .eye{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--sl);font-weight:700;margin-bottom:10px}
+  h1{font-family:'DM Serif Display',serif;font-size:2.1rem;font-weight:400;margin-bottom:8px;line-height:1.2}
+  .sub{color:var(--dim);font-size:11px}
+  .brow{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+  .badge{padding:3px 10px;border-radius:2px;font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border:1.5px solid}
+  .bsl{background:var(--blbg);color:var(--sl);border-color:var(--sl)}
+  .btc{background:var(--abg);color:var(--amb);border-color:var(--amb)}
+  .bnote{background:var(--s2);color:var(--muted);border-color:var(--border)}
+
+  .navtabs{display:flex;background:var(--surface);border-bottom:1.5px solid var(--border);padding:0 48px}
+  .tab{padding:11px 18px;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);cursor:pointer;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;transition:all .15s}
+  .tab:hover{color:var(--text);background:var(--s2)}
+  .tab.on{color:var(--sl);border-bottom-color:var(--sl);font-weight:700}
+  .tc-content{display:none}.tc-content.on{display:block}
+
+  .kstrip{display:grid;grid-template-columns:repeat(6,1fr);background:var(--surface);border-bottom:1.5px solid var(--border)}
+  .kpi{padding:20px 14px;text-align:center;border-right:1px solid var(--bl)}.kpi:last-child{border-right:none}
+  .kv{font-family:'DM Serif Display',serif;font-size:1.9rem;display:block;line-height:1;margin-bottom:5px}
+  .kv.g{color:var(--green)}.kv.a{color:var(--amb)}.kv.r{color:var(--red)}.kv.b{color:var(--sl)}
+  .kl{color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase;line-height:1.4}
+  .ks{color:#a8a29e;font-size:10px;margin-top:3px;display:block}
+
+  .main{display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:22px 28px}
+  .full{grid-column:1/-1}
+  .panel{background:var(--surface);border:1.5px solid var(--border);border-radius:3px;padding:22px 26px}
+  .pe{font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--muted);margin-bottom:4px;font-weight:700}
+  .panel h2{font-family:'DM Serif Display',serif;font-size:1.15rem;font-weight:400;margin-bottom:14px}
+
+  .csm{position:relative;height:160px;margin-top:8px}
+  .cmd{position:relative;height:210px;margin-top:8px}
+  .clg{position:relative;height:250px;margin-top:8px}
+
+  .findings{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-top:8px}
+  .fi{background:var(--s2);border:1px solid var(--border);border-radius:3px;padding:14px 16px;border-left:4px solid}
+  .fi.pos{border-left-color:#16a34a}.fi.warn{border-left-color:#d97706}.fi.neg{border-left-color:#dc2626}.fi.info{border-left-color:var(--sl)}
+  .fi h4{font-size:11px;font-weight:700;color:var(--text);margin-bottom:5px;text-transform:uppercase}
+  .fi p{color:var(--dim);font-size:11px;line-height:1.65}
+
+  .tbl{width:100%;border-collapse:collapse;margin-top:8px;font-size:11px}
+  .tbl th{text-align:left;padding:6px 10px;color:var(--muted);font-size:9px;letter-spacing:2px;text-transform:uppercase;border-bottom:2px solid var(--border);background:var(--s2);font-weight:700}
+  .tbl td{padding:6px 10px;border-bottom:1px solid var(--bl);color:var(--dim)}
+  .tbl tr:hover td{background:var(--s2)}
+  .tv{font-weight:700;color:var(--text)}
+  .tag{display:inline-block;padding:2px 7px;border-radius:2px;font-size:10px;font-weight:700;border:1px solid}
+  .tg{background:var(--gbg);color:var(--green);border-color:var(--gb)}
+  .to{background:var(--abg);color:var(--amb);border-color:var(--ab)}
+
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .chip{padding:3px 9px;border-radius:2px;font-size:10px;font-weight:700;border:1px solid}
+  .cg{background:var(--gbg);color:var(--green);border-color:var(--gb)}
+  .ca{background:var(--abg);color:var(--amb);border-color:var(--ab)}
+  .cr{background:var(--rbg);color:var(--red);border-color:var(--rb)}
+  .cp{background:var(--pbg);color:var(--pur);border-color:var(--pb)}
+
+  .leg{display:flex;gap:14px;margin-bottom:10px;flex-wrap:wrap}
+  .li{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted)}
+  .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+
+  .note{color:var(--muted);font-size:11px;line-height:1.7;margin-top:10px}
+  .ibox{background:var(--blbg);border:1px solid var(--blb);border-radius:3px;padding:11px 14px;font-size:11px;color:#1e40af;line-height:1.65}
+
+  .rlist{list-style:none;margin-top:8px}
+  .rlist li{padding:13px 0;border-bottom:1px solid var(--bl);display:flex;gap:16px;color:var(--dim);font-size:12px;line-height:1.7}
+  .rlist li:last-child{border-bottom:none}
+  .rn{font-family:'DM Serif Display',serif;font-size:1.5rem;color:var(--border);flex-shrink:0;line-height:1;margin-top:4px;min-width:24px}
+  .rlist strong{display:block;color:var(--text);font-size:12px;margin-bottom:2px;text-transform:uppercase}
+
+  footer{padding:18px 48px;border-top:1.5px solid var(--border);background:var(--surface);color:var(--muted);font-size:10px;display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eye">// Public Transport Data Analysis · April–May 2026</div>
+  <h1>SlovakLines & Turancar<br>Operations Analysis &amp; Multi-Leg Connection Study</h1>
+  <div class="sub">SlovakLines 102806 (BA ↔ Vienna HBF) &nbsp;·&nbsp; SlovakLines 102807 (BA ↔ VIE Airport) &nbsp;·&nbsp; Turancar 403437 (BA ↔ Nitra, scheduled journey 70 min)</div>
+  <div class="brow">
+    <span class="badge bsl">SlovakLines · 6 line vehicles · 7,481 GPS points</span>
+    <span class="badge btc">Turancar · 3 vehicles · 4,342 GPS points</span>
+    <span class="badge bnote">8 Apr – 21 May 2026</span>
+    <span class="badge bnote">SL punctuality: old timetable until 12 May (n=116) · TC punctuality: full dataset</span>
+  </div>
+</header>
+
+<nav class="navtabs">
+  <div class="tab on" onclick="go('overview')">Overview</div>
+  <div class="tab" onclick="go('delays')">Punctuality</div>
+  <div class="tab" onclick="go('multileg')">Multi-Leg Connections</div>
+  <div class="tab" onclick="go('recommendations')">Recommendations</div>
+</nav>
+
+<!-- ======== OVERVIEW ======== -->
+<div class="tc-content on" id="tab-overview">
+  <div class="kstrip">
+    <div class="kpi">
+      <span class="kv g">−3.9'</span>
+      <span class="kl">Avg. delay<br>Turancar arrival BA</span>
+      <span class="ks">Nitra → Bratislava</span>
+    </div>
+    <div class="kpi">
+      <span class="kv a">+1.7'</span>
+      <span class="kl">Avg. delay<br>SlovakLines arrival BA</span>
+      <span class="ks">both lines, old timetable</span>
+    </div>
+    <div class="kpi">
+      <span class="kv g">10%</span>
+      <span class="kl">Turancar<br>late &gt;5 min</span>
+      <span class="ks">arrivals N→B</span>
+    </div>
+    <div class="kpi">
+      <span class="kv a">29%</span>
+      <span class="kl">SlovakLines<br>late &gt;5 min</span>
+      <span class="ks">arrivals VIE→BA</span>
+    </div>
+    <div class="kpi">
+      <span class="kv b">47 / 40</span>
+      <span class="kl">Transfer pairs/day<br>VIE→NIT / NIT→VIE</span>
+      <span class="ks">working day, new timetable</span>
+    </div>
+    <div class="kpi">
+      <span class="kv b">25 / 19</span>
+      <span class="kl">TC services/day<br>departures / arrivals BA</span>
+      <span class="ks">working day</span>
+    </div>
+  </div>
+
+  <div class="main">
+    <div class="panel full">
+      <div class="pe">// Key Findings</div>
+      <h2>Summary</h2>
+      <div class="findings">
+        <div class="fi pos">
+          <h4>✅ Turancar: runs ahead of schedule</h4>
+          <p>Arrivals in Bratislava (N→B) average <strong>3.9 min ahead of schedule</strong>. Scheduled journey time is 70 min; actual median is ~62 min. Only <strong>10% of services</strong> arrive more than 5 min late. Exception: the 8:40 arrival slot (+22 min avg).</p>
+        </div>
+        <div class="fi warn">
+          <h4>⚡ SlovakLines: bimodal punctuality</h4>
+          <p>Average delay +1.7 min, but <strong>29% of arrivals are late &gt;5 min</strong> and <strong>41% arrive early</strong> by more than 2 min. Services 19:25 (+25 min) and 22:25 (+22 min) are systematically delayed.</p>
+        </div>
+        <div class="fi pos">
+          <h4>✅ Shared stop in Bratislava</h4>
+          <p>SlovakLines (102806 &amp; 102807) and Turancar both stop at <strong>Bratislava AS (Nivy)</strong>. Passengers need not transfer between terminals — the key prerequisite for a multi-leg product.</p>
+        </div>
+        <div class="fi pos">
+          <h4>🔗 Multi-leg: rich offer</h4>
+          <p>The new SlovakLines timetable (34 arrivals/day) combined with 25 TC departures creates <strong>47 transfer pairs VIE→NIT</strong> and <strong>40 pairs NIT→VIE</strong> on working days.</p>
+        </div>
+        <div class="fi info">
+          <h4>📅 Weekends: Turancar is the constraint</h4>
+          <p>SlovakLines maintains full frequency 7 days a week. Turancar operates <strong>6 services on Saturday</strong> and <strong>7 on Sunday</strong> in each direction. Adding 2–3 Saturday TC departures would expand the weekend offer.</p>
+        </div>
+        <div class="fi info">
+          <h4>⏱ TC arrives early — advantage for NIT→VIE transfers</h4>
+          <p>Since TC arrives avg 4 min early, the real transfer buffer NIT→VIE is 4 min longer than the timetable shows. Example: TC arrival 8:10 CP → actual ~8:06 → SL departs 8:30 = real buffer ~24 min.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="pe">// Turancar · delay distribution of arrivals at BA (N→B)</div>
+      <h2>Turancar: punctuality profile</h2>
+      <div class="chips">
+        <span class="chip cp">Avg: −3.9 min (early)</span>
+        <span class="chip cg">Late &gt;5 min: 10%</span>
+        <span class="chip cp">Early &gt;2 min: 81%</span>
+      </div>
+      <div class="cmd"><canvas id="tcDistChart"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <div class="pe">// SlovakLines · delay distribution of arrivals at BA (old timetable, both lines)</div>
+      <h2>SlovakLines: punctuality profile</h2>
+      <div class="chips">
+        <span class="chip ca">Avg: +1.7 min</span>
+        <span class="chip ca">Late &gt;5 min: 29%</span>
+        <span class="chip cp">Early &gt;2 min: 41%</span>
+      </div>
+      <div class="cmd"><canvas id="slDistChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== DELAYS ======== -->
+<div class="tc-content" id="tab-delays">
+  <div class="main">
+    <div class="ibox full" style="margin:22px 28px 0;border-radius:3px">
+      <strong>Methodology:</strong> Punctuality is measured at Bratislava AS (Nivy) — the transfer point. For <strong>Turancar</strong> we assess arrivals from Nitra (N→B), compared to scheduled CP times (Nitra departure + 70 min). Scheduled journey time = 70 min; actual median = 62 min — buses run systematically faster. For <strong>SlovakLines</strong> we assess arrivals from Vienna using the old timetable (until 12 May 2026), as the new timetable has only 9 days of data.
+    </div>
+
+    <div class="panel">
+      <div class="pe">// Turancar 403437 · arrival at BA AS (N→B) · delay vs scheduled CP arrival time</div>
+      <h2>TC arrival: delay by scheduled time slot</h2>
+      <div class="clg"><canvas id="tcSlotChart"></canvas></div>
+      <p class="note">Most services arrive 5–8 min ahead of schedule — a consequence of actual journey time ~62 min vs CP 70 min. The 8:40 arrival slot is a clear outlier (+22 min, n=10), likely due to the Bratislava morning traffic peak. Early morning slots (6:40, 7:10, 7:25) are the most precise.</p>
+    </div>
+
+    <div class="panel">
+      <div class="pe">// SlovakLines 102806+102807 · arrival at BA AS · delay vs scheduled time (old timetable)</div>
+      <h2>SL arrival: delay by scheduled time slot</h2>
+      <div class="clg"><canvas id="slSlotChart"></canvas></div>
+      <p class="note">Services 19:25 (+25 min) and 22:25 (+22 min) are systematically late. Strong early arrivals: 17:25 (−10 min) and 20:55 (−27 min). Morning slots 9:20, 9:25 and 6:20 are very precise (±2 min).</p>
+    </div>
+
+    <div class="panel">
+      <div class="pe">// Turancar · arrival delay at BA by day of week</div>
+      <h2>TC arrival: delay by day of week</h2>
+      <div class="cmd"><canvas id="tcDayChart"></canvas></div>
+      <p class="note">Friday and Tuesday have the largest early arrivals (−6.6 and −5.7 min). Monday has the smallest early arrival (−1.4 min). Saturday has only 2 observations. The overall trend is early arrival every day.</p>
+    </div>
+
+    <div class="panel">
+      <div class="pe">// SlovakLines · arrival delay at BA by day of week (old timetable)</div>
+      <h2>SL arrival: delay by day of week</h2>
+      <div class="cmd"><canvas id="slDayChart"></canvas></div>
+      <p class="note">Thursday (+3.4) and Friday (+3.1) are least punctual. Monday and Wednesday are near on-time (~0 min). Weekend data for SL are absent in the old timetable (insufficient services).</p>
+    </div>
+
+    <div class="panel full">
+      <div class="pe">// Comparison · TC arrival (N→B) vs SL arrival (VIE→BA) at Bratislava AS</div>
+      <h2>Turancar vs SlovakLines: delay distribution</h2>
+      <div class="leg">
+        <div class="li"><div class="dot" style="background:#b45309"></div>Turancar arrival N→B</div>
+        <div class="li"><div class="dot" style="background:#1a56c4"></div>SlovakLines arrival VIE→BA (old timetable)</div>
+      </div>
+      <div class="cmd"><canvas id="compareChart"></canvas></div>
+      <p class="note">Turancar shows a strongly left-skewed profile — early arrivals dominate (5–8 min ahead of schedule). SlovakLines has a wider, more symmetric profile with heavy tails on both sides. TC early arrival is an advantage for NIT→VIE transfers; SL variance is the main risk for VIE→NIT.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MULTILEG ======== -->
+<div class="tc-content" id="tab-multileg">
+  <div class="main">
+    <div class="panel full">
+      <div class="pe">// Vienna ↔ Bratislava AS ↔ Nitra · new timetable from 13 May 2026</div>
+      <h2>Multi-Leg: Transfer Opportunities</h2>
+      <div style="display:grid;grid-template-columns:3fr 2fr;gap:28px;align-items:start">
+        <div>
+          <p style="color:var(--dim);font-size:12px;line-height:1.8;margin-bottom:14px">
+            The new SlovakLines timetable (34 arrivals/day to BA) combined with 25 TC departures creates 
+            <strong style="color:var(--text)">47 transfer pairs VIE→NIT</strong> and 
+            <strong style="color:var(--text)">40 pairs NIT→VIE</strong> per working day. Transfer window 
+            15–75 minutes at the shared terminal BA AS (Nivy).
+          </p>
+          <div style="background:var(--s2);border:1px solid var(--border);border-radius:3px;padding:13px;font-size:11px;margin-bottom:12px">
+            <div style="font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:7px">Transfer quality criteria</div>
+            <div style="margin-bottom:5px;display:flex;align-items:center;gap:8px"><span class="tag tg">GOOD</span><span style="color:var(--dim)">15–30 min — compact, requires SL punctuality</span></div>
+            <div style="display:flex;align-items:center;gap:8px"><span class="tag to">OK</span><span style="color:var(--dim)">31–75 min — comfortable, recommended for guaranteed product</span></div>
+          </div>
+          <div class="ibox">
+            <strong>Note on TC early arrivals:</strong> Since Turancar arrives avg 4 min ahead of schedule, the real transfer buffer NIT→VIE is typically 4 min longer. Example: TC arrival CP 8:10 → actual ~8:06 → SL departs 8:30 = ~24 real minutes instead of 20. This applies in 81% of cases.
+          </div>
+        </div>
+        <div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="background:var(--s2);border:1px solid var(--border);border-radius:3px;padding:12px;text-align:center">
+              <div style="font-family:'DM Serif Display',serif;font-size:1.7rem;color:var(--sl)">34</div>
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">SL arrivals<br>to BA / day</div>
+            </div>
+            <div style="background:var(--s2);border:1px solid var(--border);border-radius:3px;padding:12px;text-align:center">
+              <div style="font-family:'DM Serif Display',serif;font-size:1.7rem;color:var(--tc)">25</div>
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">TC departures<br>from BA (WD)</div>
+            </div>
+            <div style="background:var(--s2);border:1px solid var(--border);border-radius:3px;padding:12px;text-align:center">
+              <div style="font-family:'DM Serif Display',serif;font-size:1.7rem;color:var(--green)">47</div>
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Transfers<br>VIE→NIT / WD</div>
+            </div>
+            <div style="background:var(--s2);border:1px solid var(--border);border-radius:3px;padding:12px;text-align:center">
+              <div style="font-family:'DM Serif Display',serif;font-size:1.7rem;color:var(--green)">40</div>
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Transfers<br>NIT→VIE / WD</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="pe">// Vienna → Nitra · SL arrival BA → TC departure BA (new timetable)</div>
+      <h2>Transfer pairs VIE → NIT</h2>
+      <table class="tbl">
+        <thead><tr><th>SL arrival BA</th><th>TC departure BA</th><th>Buffer</th><th>Quality</th></tr></thead>
+        <tbody>
+          <tr><td class="tv">6:55</td><td class="tv">7:15</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">6:55</td><td class="tv">7:30</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">7:25</td><td class="tv">8:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">8:25</td><td class="tv">9:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">9:25</td><td class="tv">10:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">9:50 ⚠</td><td class="tv">10:30</td><td>40 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">10:50</td><td class="tv">11:30</td><td>40 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">11:25</td><td class="tv">12:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">11:50</td><td class="tv">12:30</td><td>40 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">11:55</td><td class="tv">12:30</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">12:25</td><td class="tv">13:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">13:15</td><td class="tv">14:00</td><td>45 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">13:25</td><td class="tv">14:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">14:20</td><td class="tv">15:00</td><td>40 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">14:25</td><td class="tv">15:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">15:25</td><td class="tv">16:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">15:45</td><td class="tv">16:00</td><td>15 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">15:50</td><td class="tv">16:30</td><td>40 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">16:25</td><td class="tv">17:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">16:50</td><td class="tv">17:30</td><td>40 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">18:05</td><td class="tv">19:00</td><td>55 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">18:25</td><td class="tv">19:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">19:15</td><td class="tv">20:00</td><td>45 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">19:25</td><td class="tv">20:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+        </tbody>
+      </table>
+      <p class="note">⚠ SL service 9:50 is systematically late (~+25 min) — real buffer may be only ~15 min. For a guaranteed product, prefer the 9:25 → TC 10:00 pair. Representative selection shown (47 pairs total).</p>
+    </div>
+
+    <div class="panel">
+      <div class="pe">// Nitra → Vienna · TC arrival BA → SL departure BA (new timetable)</div>
+      <h2>Transfer pairs NIT → VIE</h2>
+      <table class="tbl">
+        <thead><tr><th>TC arrival BA (sched.)</th><th>SL departure BA</th><th>Buffer (sched.)</th><th>Quality</th></tr></thead>
+        <tbody>
+          <tr><td class="tv">6:40</td><td class="tv">7:00</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">7:10</td><td class="tv">8:00</td><td>50 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">7:25</td><td class="tv">8:00</td><td>35 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">8:10</td><td class="tv">8:30</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">8:40</td><td class="tv">9:00</td><td>20 min</td><td><span class="tag tg">Good ⚠</span></td></tr>
+          <tr><td class="tv">10:10</td><td class="tv">10:30</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">11:10</td><td class="tv">12:00</td><td>50 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">11:40</td><td class="tv">12:00</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">12:10</td><td class="tv">12:30</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">13:10</td><td class="tv">13:30</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">14:10</td><td class="tv">14:30</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">14:40</td><td class="tv">15:00</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">15:10</td><td class="tv">15:40</td><td>30 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">16:10</td><td class="tv">16:30</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">17:10</td><td class="tv">18:00</td><td>50 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">17:40</td><td class="tv">18:00</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">18:10</td><td class="tv">18:30</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+          <tr><td class="tv">19:10</td><td class="tv">20:00</td><td>50 min</td><td><span class="tag to">OK</span></td></tr>
+          <tr><td class="tv">19:40</td><td class="tv">20:00</td><td>20 min</td><td><span class="tag tg">Good</span></td></tr>
+        </tbody>
+      </table>
+      <p class="note">⚠ TC arrival 8:40 is avg +22 min late in real data — the buffer to SL 9:00 effectively collapses. All other "Good" pairs have a real buffer of ~24 min (due to TC early arrival). Best pairs shown (40 total).</p>
+    </div>
+
+    <div class="panel full">
+      <div class="pe">// Top pilot connections for a joint product</div>
+      <h2>Most attractive combined services</h2>
+      <table class="tbl">
+        <thead><tr><th>#</th><th>Vienna depart</th><th>BA arrive</th><th>Buffer</th><th>BA depart</th><th>Nitra ~arrive</th><th>Total time</th><th>Note</th></tr></thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--green);font-weight:700">1★</td>
+            <td class="tv">VIE Airport 6:30 (102807)</td><td class="tv">6:55</td>
+            <td><span class="tag tg">20 min</span></td>
+            <td class="tv">7:15</td><td class="tv">~8:25</td><td><strong>~1h55</strong></td>
+            <td style="color:var(--dim)">Airport express — for early-morning arrivals at VIE</td>
+          </tr>
+          <tr>
+            <td style="color:var(--sl);font-weight:700">2</td>
+            <td class="tv">VIE 8:30 / HBF 8:15 (102806)</td><td class="tv">9:25</td>
+            <td><span class="tag to">35 min</span></td>
+            <td class="tv">10:00</td><td class="tv">~11:10</td><td><strong>~2h55</strong></td>
+            <td style="color:var(--dim)">Fastest morning service</td>
+          </tr>
+          <tr>
+            <td style="color:var(--sl);font-weight:700">3</td>
+            <td class="tv">VIE 12:15 (102807)</td><td class="tv">13:15</td>
+            <td><span class="tag to">45 min</span></td>
+            <td class="tv">14:00</td><td class="tv">~15:10</td><td><strong>~2h55</strong></td>
+            <td style="color:var(--dim)">Afternoon airport service</td>
+          </tr>
+          <tr>
+            <td style="color:var(--tc);font-weight:700">4</td>
+            <td class="tv">Nitra: hourly 5:30–18:30</td><td class="tv">6:40–19:40</td>
+            <td><span class="tag tg">20 min</span></td>
+            <td class="tv">next SL dep.</td><td class="tv">VIE ~2h later</td><td><strong>~3h30</strong></td>
+            <td style="color:var(--dim)">NIT→VIE: regular hourly rhythm (real buffer ~24 min due to TC early arrival)</td>
+          </tr>
+          <tr>
+            <td style="color:var(--tc);font-weight:700">5</td>
+            <td class="tv">HBF 16:50 / VIE 17:30</td><td class="tv">17:50–18:25</td>
+            <td><span class="tag to">35–55 min</span></td>
+            <td class="tv">19:00</td><td class="tv">~20:10</td><td><strong>~3h20</strong></td>
+            <td style="color:var(--dim)">Evening business service</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ======== RECOMMENDATIONS ======== -->
+<div class="tc-content" id="tab-recommendations">
+  <div class="main">
+    <div class="panel full">
+      <div class="pe">// Strategic Recommendations</div>
+      <h2>What needs to happen to launch a multi-leg product?</h2>
+      <ul class="rlist">
+        <li>
+          <span class="rn">01</span>
+          <div>
+            <strong>Joint ticketing system with guaranteed transfer</strong>
+            Both operators share BA AS — the logistical barrier is gone. Priority: enable purchase of a single combined ticket VIE–NIT or NIT–VIE online. Key element: a "transfer guarantee" — if SlovakLines is &gt;10 min late, the passenger automatically receives a seat on the next TC service. Real-time GPS is available for both operators.
+          </div>
+        </li>
+        <li>
+          <span class="rn">02</span>
+          <div>
+            <strong>Address problem slots — TC 8:40 and SL 9:50</strong>
+            TC arrival slot 8:40 (scheduled) averages +22 min late — undermining the transfer to SL 9:00. Recommend investigating the cause (Bratislava morning peak) and shifting the scheduled arrival to 9:00. SL service 9:50 is ~+25 min late on average — exclude from the guaranteed product or increase buffer to 50 min.
+          </div>
+        </li>
+        <li>
+          <span class="rn">03</span>
+          <div>
+            <strong>Leverage TC early arrivals as a selling point for NIT→VIE</strong>
+            Turancar runs systematically ~4–8 min ahead of schedule. This is a strong advantage for NIT→VIE transfers: the real buffer is larger than the timetable indicates. Recommend communicating this in product materials — e.g. "minimum 20-min transfer (typically 24–28 min in practice)".
+          </div>
+        </li>
+        <li>
+          <span class="rn">04</span>
+          <div>
+            <strong>VIE Airport → Nitra as the flagship product</strong>
+            Service 102807: VIE 6:30 → BA 6:55 → TC 7:15 → Nitra ~8:25. Total journey under 2 hours. No direct competition on this corridor. Target: employees and commuters arriving at Vienna Airport by early flights. Recommend marketing as <em>"VIE Airport Express to Nitra"</em>.
+          </div>
+        </li>
+        <li>
+          <span class="rn">05</span>
+          <div>
+            <strong>Re-evaluate SlovakLines punctuality after the new timetable settles</strong>
+            The new timetable has only 9 days of data — too few for reliable conclusions. After 4–6 weeks of operation, repeat the delay-by-slot analysis for the new CP. Some new services (e.g. morning arrivals 5:50, 6:55, 7:25) did not exist in the old timetable. This analysis is a prerequisite for setting correct transfer guarantees.
+          </div>
+        </li>
+        <li>
+          <span class="rn">06</span>
+          <div>
+            <strong>Weekend product: current Turancar schedule is sufficient as a base</strong>
+            TC operates 6 (Sat) and 7 (Sun) services in each direction. SlovakLines maintains full frequency. For a basic weekend product this is sufficient — 6–7 transfer opportunities per day. To expand, TC would only need to add 2–3 Saturday departures in the 10:00–16:00 window. Target: leisure travellers VIE → day trips around Nitra.
+          </div>
+        </li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>GPS data: Turancar 4,342 points · SlovakLines 10,231 points (7,481 line vehicles) · TC journey time: scheduled 70 min, actual median 62 min</span>
+  <span>SL punctuality: old timetable until 12 May 2026 · Turancar timetable from 14 Dec 2025 · Multi-leg: new SL timetable from 13 May 2026</span>
+</footer>
+
+<script>
+function go(n){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.querySelectorAll('.tc-content').forEach(t=>t.classList.remove('on'));
+  document.querySelector(`[onclick="go('${n}')"]`).classList.add('on');
+  document.getElementById('tab-'+n).classList.add('on');
+}
+
+const G='rgba(0,0,0,0.07)',T='#78716c';
+const F={family:"'Space Mono',monospace",size:11};
+const TIP={backgroundColor:'#1c1917',titleColor:'#f5f3ef',bodyColor:'#a8a29e',titleFont:F,bodyFont:F,padding:10,borderColor:'#44403c',borderWidth:1};
+function opts(y){return{responsive:true,maintainAspectRatio:false,
+  plugins:{legend:{display:false},tooltip:TIP},
+  scales:{x:{ticks:{color:T,font:F},grid:{color:G}},y:{ticks:{color:T,font:F},grid:{color:G},title:y?{display:true,text:y,color:T,font:F}:undefined}}}}
+
+const BINS=['<−10','−10 to −5','−5 to −2','−2 to +2','+2 to +5','+5 to +10','>+10'];
+// TC N→B bins: [11, 59, 9, 6, 1, 0, 10]  — dominated by early arrivals
+const TC_BINS=[11,59,9,6,1,0,10];
+// SL VIE→BA bins (old CP): [9, 24, 22, 16, 11, 11, 23]
+const SL_BINS=[9,24,22,16,11,11,23];
+
+// TC slots (CP arrival times): 6:40, 7:10, 7:25, 8:10, 8:40, 10:10, 11:10, 11:40, 12:10, 13:10, 14:10, 14:40, 15:10, 16:10, 17:10, 17:40, 18:10
+const TC_SL=['6:40','7:10','7:25','8:10','8:40','10:10','11:10','11:40','12:10','13:10','14:10','14:40','15:10','16:10','17:10','17:40','18:10'];
+const TC_SV=[-20.3,-1.7,0,-3,21.9,-6.3,-7.2,-6.3,-7.4,-5.1,-6.5,-4.0,-6.8,-5.9,-7.2,-6.3,-7.3];
+const TC_SN=[3,3,2,10,10,13,13,3,9,11,7,3,9,7,9,3,9];
+
+// SL slots (old CP):
+const SL_SL=['4:55','6:20','9:20','9:25','10:25','11:25','11:55','12:20','13:15','13:25','14:25','15:25','15:45','16:25','17:25','18:05','18:25','19:25','20:55','21:25','22:25'];
+const SL_SV=[16,-1.5,-0.8,-2,5.9,-5.6,11,-0.3,3.3,0,5.5,-1,-1,3.6,-9.7,2.8,-5.4,25,-26.5,-2.5,21.5];
+const SL_SN=[2,2,4,2,17,7,1,9,3,5,15,3,1,7,13,6,5,4,2,4,4];
+
+const WD=['Mon','Tue','Wed','Thu','Fri','Sat'];
+// TC by day: Mon=-1.4, Tue=-5.7, Wed=-4.8, Thu=-3.1, Fri=-6.6, Sat=6.5
+const TC_WD=[-1.4,-5.7,-4.8,-3.1,-6.6,6.5];
+// SL by day: Mon=-1.2, Tue=1.7, Wed=1.2, Thu=3.4, Fri=3.1
+const SL_WD=[-1.2,1.7,1.2,3.4,3.1,null];
+
+function cd(v,t=5){if(Math.abs(v)>15)return'rgba(220,38,38,0.7)';if(v>t)return'rgba(217,119,6,0.75)';if(v<-3)return'rgba(109,40,217,0.6)';return'rgba(22,163,74,0.7)'}
+function bd(v,t=5){if(Math.abs(v)>15)return'#dc2626';if(v>t)return'#d97706';if(v<-3)return'#7c3aed';return'#16a34a'}
+
+new Chart(document.getElementById('tcDistChart'),{type:'bar',
+  data:{labels:BINS,datasets:[{data:TC_BINS,
+    backgroundColor:['#ede9fe','#ede9fe','#ede9fe','#d1fae5','#d1fae5','#fef3c7','#fde68a'],
+    borderColor:['#7c3aed','#7c3aed','#7c3aed','#16a34a','#16a34a','#d97706','#b45309'],
+    borderWidth:1.5,borderRadius:3}]},
+  options:opts('Number of arrivals')});
+
+new Chart(document.getElementById('slDistChart'),{type:'bar',
+  data:{labels:BINS,datasets:[{data:SL_BINS,
+    backgroundColor:['#ede9fe','#ede9fe','#dbeafe','#dbeafe','#dbeafe','#fef3c7','#fde68a'],
+    borderColor:['#7c3aed','#7c3aed','#1d4ed8','#1d4ed8','#1d4ed8','#d97706','#b45309'],
+    borderWidth:1.5,borderRadius:3}]},
+  options:opts('Number of arrivals')});
+
+new Chart(document.getElementById('tcSlotChart'),{type:'bar',
+  data:{labels:TC_SL,datasets:[{label:'Avg delay (min)',data:TC_SV,
+    backgroundColor:TC_SV.map(v=>cd(v)),borderColor:TC_SV.map(v=>bd(v)),borderWidth:1.5,borderRadius:3}]},
+  options:{...opts('Delay (min)'),plugins:{legend:{display:false},
+    tooltip:{...TIP,callbacks:{afterBody:i=>[`n = ${TC_SN[i[0].dataIndex]}`]}}}}});
+
+new Chart(document.getElementById('slSlotChart'),{type:'bar',
+  data:{labels:SL_SL,datasets:[{label:'Avg delay (min)',data:SL_SV,
+    backgroundColor:SL_SV.map(v=>cd(v,6)),borderColor:SL_SV.map(v=>bd(v,6)),borderWidth:1.5,borderRadius:3}]},
+  options:{...opts('Delay (min)'),plugins:{legend:{display:false},
+    tooltip:{...TIP,callbacks:{afterBody:i=>[`n = ${SL_SN[i[0].dataIndex]}`]}}}}});
+
+new Chart(document.getElementById('tcDayChart'),{type:'bar',
+  data:{labels:WD,datasets:[{data:TC_WD,
+    backgroundColor:TC_WD.map(v=>cd(v,3)),borderColor:TC_WD.map(v=>bd(v,3)),borderWidth:1.5,borderRadius:3}]},
+  options:opts('Avg delay (min)')});
+
+new Chart(document.getElementById('slDayChart'),{type:'bar',
+  data:{labels:WD,datasets:[{data:SL_WD.map(v=>v===null?0:v),
+    backgroundColor:SL_WD.map(v=>v===null?'rgba(200,200,200,0.2)':cd(v,3)),
+    borderColor:SL_WD.map(v=>v===null?'#ccc':bd(v,3)),borderWidth:1.5,borderRadius:3}]},
+  options:opts('Avg delay (min)')});
+
+new Chart(document.getElementById('compareChart'),{type:'bar',
+  data:{labels:BINS,datasets:[
+    {label:'Turancar arrival N→B',data:TC_BINS,backgroundColor:'rgba(180,83,9,0.75)',borderColor:'#b45309',borderWidth:1.5,borderRadius:3},
+    {label:'SlovakLines arrival VIE→BA',data:SL_BINS,backgroundColor:'rgba(26,86,196,0.55)',borderColor:'#1a56c4',borderWidth:1.5,borderRadius:3}
+  ]},
+  options:{...opts('Number of arrivals'),plugins:{
+    legend:{display:true,labels:{color:T,font:F,boxWidth:12,padding:14}},tooltip:TIP}}});
+</script>
+</body>
+</html>
